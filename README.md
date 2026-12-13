@@ -123,12 +123,11 @@ var obj = json.FromJson<MyType>();
 The package has historical public releases on nuget.org and a self-hosted package feed. The workflow is configured to publish `2.0.1.<run_number>` from green `main` runs through nuget.org Trusted Publishing once the operator policy is configured and the first live run is verified.
 
 ### Target Frameworks
-- **Main package:** `net9.0` and `net10.0` (multi-target)
-- **Test project:** `net10.0`
+- **Main package:** `net11.0` only
+- **Test project:** `net11.0`
 
 ### Prerequisites
-- .NET 10.0 SDK or later for the current test project
-- .NET 8.0 and .NET 9.0 targeting packs for the library targets
+- .NET SDK 11.0.100 (pinned in `global.json`; C# 15)
 - The following NuGet packages are automatically resolved:
   - `PolyhydraGames.Core.Interfaces` (v2.0.0.47)
   - `PolyhydraGames.Extensions` (v2.1.1.78)
