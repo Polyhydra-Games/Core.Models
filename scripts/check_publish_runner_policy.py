@@ -13,6 +13,14 @@ PUBLISH_JOBS = {"publish-nuget-org", "publish-mirrors"}
 PUBLISH_WORKFLOW_NAMES = {"publish-nuget.yml", "publish-nuget.yaml"}
 
 
+# Exact expression only. An unfamiliar condition or fallback needs explicit review.
+VALIDATION_RUNNER = (
+    "${{ (github.event_name != 'pull_request' || "
+    "github.event.pull_request.head.repo.full_name == github.repository) "
+    """&& fromJSON('["self-hosted","Linux","X64","core-models-validation"]') || 'ubuntu-latest' }}"""
+)
+
+
 class WorkflowLoader(yaml.SafeLoader):
     """Safe YAML loader that handles GitHub's YAML 1.2-style `on` key."""
 
@@ -58,7 +66,7 @@ def _workflow_scope(path: Path) -> bool:
     return path.parent.as_posix().endswith(".github/workflows") and path.name in PUBLISH_WORKFLOW_NAMES
 
 
-def validate(workflow: str, *, require_publish_jobs: bool = True) -> list[str]:
+def validate(workflow: str, *, require_publish_jobs: bool = True, combined_ci: bool = False) -> list[str]:
     errors: list[str] = []
     try:
         document = _workflow_document(workflow)
@@ -67,6 +75,20 @@ def validate(workflow: str, *, require_publish_jobs: bool = True) -> list[str]:
             raise ValueError("top-level jobs must be a mapping of job IDs to mappings")
     except ValueError as error:
         return [str(error)]
+
+    if combined_ci:
+        triggers = document.get("on")
+        if not isinstance(triggers, dict) or set(triggers) != {"push", "pull_request", "workflow_dispatch"}:
+            errors.append("unexpected CI triggers")
+        publisher = jobs.get("publish", {})
+        if (publisher.get("runs-on") != "ubuntu-latest"
+                or publisher.get("environment") != "nuget"
+                or publisher.get("needs") != "pack"
+                or publisher.get("if") != "github.event_name == 'push' && github.ref == 'refs/heads/main'"):
+            errors.append("publish must run on ubuntu-latest after pack in nuget on main pushes only")
+        for name in ("test", "pack"):
+            if jobs.get(name, {}).get("runs-on") != VALIDATION_RUNNER:
+                errors.append(f"{name} must use the trusted validation runner and hosted fork fallback")
 
     if require_publish_jobs:
         for name in sorted(PUBLISH_JOBS):
@@ -92,6 +114,8 @@ def validate(workflow: str, *, require_publish_jobs: bool = True) -> list[str]:
         except ValueError as error:
             errors.append(f"job {name} has invalid runs-on: {error}")
             continue
+        if combined_ci and name in ("test", "pack") and runs_on == VALIDATION_RUNNER:
+            continue
         if isinstance(runs_on, str) and ("${{" in runs_on or "}}" in runs_on):
             errors.append(f"job {name} has dynamic runs-on value that cannot be verified")
             continue
@@ -112,7 +136,7 @@ def workflow_errors(path: Path) -> list[str]:
     try:
         text = path.read_text(encoding="utf-8")
         scoped_publisher = _workflow_scope(path)
-        errors = validate(text, require_publish_jobs=scoped_publisher)
+        errors = validate(text, require_publish_jobs=scoped_publisher, combined_ci=path.name == "ci.yml")
     except (OSError, ValueError) as error:
         return [f"{path}: {error}"]
     return [f"{path}: {error}" for error in errors]
