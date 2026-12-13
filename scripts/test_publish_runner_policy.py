@@ -7,16 +7,52 @@ sys.path.insert(0, str(Path(__file__).parent))
 from check_publish_runner_policy import validate, workflow_errors, workflow_files
 
 
-WORKFLOW = Path(__file__).parents[1] / ".github/workflows/publish-nuget.yml"
+WORKFLOW = Path(__file__).parents[1] / ".github/workflows/ci.yml"
 
 
-class PublishRunnerPolicyTests(unittest.TestCase):
-    @classmethod
-    def setUpClass(cls):
-        cls.workflow = WORKFLOW.read_text(encoding="utf-8")
-
+class CurrentWorkflowTests(unittest.TestCase):
     def test_repository_workflow_obeys_policy(self):
-        self.assertEqual([], validate(self.workflow))
+        self.assertEqual([], workflow_errors(WORKFLOW))
+
+    def test_rejects_changes_to_trust_and_publish_boundaries(self):
+        workflow = WORKFLOW.read_text(encoding="utf-8")
+        for old, new in [
+            ("== github.repository", "!= github.repository"),
+            ("|| 'ubuntu-latest'", "|| 'self-hosted'"),
+            ("runs-on: ubuntu-latest", "runs-on: self-hosted"),
+            ("  publish:", "  renamed:"),
+            ("    environment: nuget", "    environment: other"),
+            ("github.ref == 'refs/heads/main'", "true"),
+            ("  pull_request:", "  pull_request_target:"),
+            ("  pack:", "  untrusted:"),
+        ]:
+            with self.subTest(change=new), TemporaryDirectory() as temporary:
+                path = Path(temporary) / ".github/workflows/ci.yml"
+                path.parent.mkdir(parents=True)
+                changed = workflow.replace(old, new, 1)
+                self.assertNotEqual(workflow, changed)
+                path.write_text(changed, encoding="utf-8")
+                self.assertTrue(workflow_errors(path))
+
+
+class LegacyPublishRunnerPolicyTests(unittest.TestCase):
+    # Keep coverage of standalone publish workflows without requiring one in this repo.
+    workflow = """on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+jobs:
+  package:
+    runs-on: [self-hosted, Linux, X64, core-models-ci]
+  publish-nuget-org:
+    runs-on: [self-hosted, nuget-core-models-publish]
+  publish-mirrors:
+    runs-on: [self-hosted, nuget-core-models-publish]
+"""
 
     def test_package_cannot_use_publish_runner(self):
         old = "runs-on: [self-hosted, Linux, X64, core-models-ci]"

@@ -1,0 +1,65 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "oldPackage": "PolyhydraGames.Core.Models",
+      "oldVersion": "3.0.0.17",
+      "oldType": "PolyhydraGames.Core.Models.Api.ApiOperationResult",
+      "action": "unchanged",
+      "newPackage": "PolyhydraGames.Core.Models",
+      "newVersion": "4.0.0",
+      "newType": "PolyhydraGames.Core.Models.Api.ApiOperationResult",
+      "guidance": "Keep the API envelope and Core.Models.Api namespace. Check existing JSON for explicit nulls in Errors, Warnings, Metadata and Message. Omitted properties use defaults, explicit nulls do not."
+    },
+    {
+      "oldPackage": "PolyhydraGames.Core.Models",
+      "oldVersion": "3.0.0.17",
+      "oldType": "PolyhydraGames.Core.Models.Api.ApiOperationResult`1",
+      "action": "unchanged",
+      "newPackage": "PolyhydraGames.Core.Models",
+      "newVersion": "4.0.0",
+      "newType": "PolyhydraGames.Core.Models.Api.ApiOperationResult`1",
+      "guidance": "Keep ApiOperationResult<T> for transport. Convert with OperationOutcomeMapper.FromDto and ToDto at the boundary. Reject contradictory success/error states and null success values. Failure payloads for non-nullable value types must use default(T)."
+    },
+    {
+      "oldPackage": "PolyhydraGames.Core.Models",
+      "oldVersion": "3.0.0.17",
+      "oldType": "PolyhydraGames.Core.Models.Media.MediaKind",
+      "action": "unchanged",
+      "newPackage": "PolyhydraGames.Core.Models",
+      "newVersion": "4.0.0",
+      "newType": "PolyhydraGames.Core.Models.Media.MediaKind",
+      "guidance": "Keep PolyhydraGames.Core.Models.Media.MediaKind. Qualify the type if MediaMetadata.MediaKind is also visible. Preserve existing numeric JSON payloads and verify enum values before converting."
+    },
+    {
+      "oldPackage": "PolyhydraGames.Core.Interfaces",
+      "oldVersion": "2.0.0.47",
+      "oldType": "PolyhydraGames.Core.Interfaces.INavigator",
+      "action": "manual",
+      "newPackage": "PolyhydraGames.Core.Interfaces",
+      "newVersion": "4.0.0",
+      "newType": "PolyhydraGames.Core.Interfaces.INavigatorAsync",
+      "guidance": "Replace INavigator with INavigatorAsync in DI, mocks and callers. Await PushAsync or PopAsync and propagate cancellation. Verify navigation order and async view model contracts. No wire DTO conversion."
+    },
+    {
+      "oldPackage": "PolyhydraGames.Core.Interfaces",
+      "oldVersion": "2.0.0.47",
+      "oldType": "PolyhydraGames.Core.Interfaces.IInitialize",
+      "action": "manual",
+      "newPackage": "PolyhydraGames.Core.Interfaces",
+      "newVersion": "4.0.0",
+      "newType": "PolyhydraGames.Core.Interfaces.IInitializeAsync",
+      "guidance": "Implement IInitializeAsync.InitializeAsync(CancellationToken cancellationToken = default) returning Task. Await initialization before use and forward cancellation. Update DI and mocks. No wire DTO conversion."
+    },
+    {
+      "oldPackage": "PolyhydraGames.Core.Interfaces",
+      "oldVersion": "2.0.0.47",
+      "oldType": "PolyhydraGames.Core.Interfaces.IInitializeDataSource`1",
+      "action": "manual",
+      "newPackage": "PolyhydraGames.Core.Interfaces",
+      "newVersion": "4.0.0",
+      "newType": "PolyhydraGames.Core.Interfaces.IInitializeDataSourceAsync`1",
+      "guidance": "Replace IInitializeDataSource<T> with IInitializeDataSourceAsync<T>. Pass IDataSourceAsync<T> and a cancellation token to InitializeAsync and await the returned Task. Update DI and mocks. No wire DTO conversion."
+    }
+  ]
+}

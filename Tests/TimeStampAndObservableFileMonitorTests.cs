@@ -211,8 +211,10 @@ public class TimeStampAndObservableFileMonitorTests
                 CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
             var both = Task.WhenAll(initializer, disposer);
-            var finished = await Task.WhenAny(both, Task.Delay(DeadlockTimeout));
+            using var delayCts = new CancellationTokenSource();
+            var finished = await Task.WhenAny(both, Task.Delay(DeadlockTimeout, delayCts.Token));
             var noDeadlock = ReferenceEquals(finished, both);
+            delayCts.Cancel();
 
             releaseSubscriber.TrySetResult();
             await notifier.WaitAsync(SafetyTimeout);
@@ -285,8 +287,10 @@ public class TimeStampAndObservableFileMonitorTests
 
         var disposer = Task.Factory.StartNew(() => monitor.Dispose(),
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        var finished = await Task.WhenAny(disposer, Task.Delay(DeadlockTimeout));
+        using var delayCts = new CancellationTokenSource();
+        var finished = await Task.WhenAny(disposer, Task.Delay(DeadlockTimeout, delayCts.Token));
         var disposeReturned = ReferenceEquals(finished, disposer);
+        delayCts.Cancel();
 
         release.TrySetResult();
         await notifier.WaitAsync(SafetyTimeout); // must not throw
