@@ -175,6 +175,21 @@ public class TimeStampAndObservableFileMonitorTests
     private static readonly TimeSpan SafetyTimeout = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan DeadlockTimeout = TimeSpan.FromSeconds(5);
 
+    // Returns true when the task completes within the timeout, false otherwise. Uses Task.WaitAsync(timeout) rather
+    // than Task.WhenAny(task, Task.Delay(...)), which trips CA2027 under TreatWarningsAsErrors in CI.
+    private static async Task<bool> CompletesWithinAsync(Task task, TimeSpan timeout)
+    {
+        try
+        {
+            await task.WaitAsync(timeout);
+            return true;
+        }
+        catch (TimeoutException)
+        {
+            return false;
+        }
+    }
+
     [Test]
     public async Task Notification_BlockingSubscriber_DoesNotDeadlockConcurrentDisposeAndInitialize()
     {
@@ -211,10 +226,7 @@ public class TimeStampAndObservableFileMonitorTests
                 CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
             var both = Task.WhenAll(initializer, disposer);
-            using var delayCts = new CancellationTokenSource();
-            var finished = await Task.WhenAny(both, Task.Delay(DeadlockTimeout, delayCts.Token));
-            var noDeadlock = ReferenceEquals(finished, both);
-            delayCts.Cancel();
+            var noDeadlock = await CompletesWithinAsync(both, DeadlockTimeout);
 
             releaseSubscriber.TrySetResult();
             await notifier.WaitAsync(SafetyTimeout);
@@ -287,10 +299,7 @@ public class TimeStampAndObservableFileMonitorTests
 
         var disposer = Task.Factory.StartNew(() => monitor.Dispose(),
             CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
-        using var delayCts = new CancellationTokenSource();
-        var finished = await Task.WhenAny(disposer, Task.Delay(DeadlockTimeout, delayCts.Token));
-        var disposeReturned = ReferenceEquals(finished, disposer);
-        delayCts.Cancel();
+        var disposeReturned = await CompletesWithinAsync(disposer, DeadlockTimeout);
 
         release.TrySetResult();
         await notifier.WaitAsync(SafetyTimeout); // must not throw
