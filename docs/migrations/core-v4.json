@@ -9,7 +9,7 @@
       "newPackage": "PolyhydraGames.Core.Models",
       "newVersion": "4.0.0",
       "newType": "PolyhydraGames.Core.Models.Api.ApiOperationResult",
-      "guidance": "Keep the API envelope and Core.Models.Api namespace. Check existing JSON for explicit nulls in Errors, Warnings, Metadata and Message. Omitted properties use defaults, explicit nulls do not."
+      "guidance": "Non-generic sealed record envelope. Same full name in 3.0.0.17 (XML doc T:PolyhydraGames.Core.Models.Api.ApiOperationResult) and 4.0.0 (Models/Api/ApiOperationResult.cs). Properties: Success (bool, default false), Message (string, default empty), Errors (IReadOnlyList of ApiValidationIssue, default empty), Warnings (IReadOnlyList of string, default empty), Metadata (IReadOnlyDictionary of string to string, default empty). Wire: System.Text.Json, case-sensitive names; missing properties take defaults; explicit JSON null for Errors, Warnings, Metadata or Message yields null (pinned by Tests/ModelMigrationBaselineTests.cs). Member-level diff against the 3.0.0.17 binary was not performed; the 3.0.0.17 binary was checked by type name only (XML docs)."
     },
     {
       "oldPackage": "PolyhydraGames.Core.Models",
@@ -19,7 +19,7 @@
       "newPackage": "PolyhydraGames.Core.Models",
       "newVersion": "4.0.0",
       "newType": "PolyhydraGames.Core.Models.Api.ApiOperationResult`1",
-      "guidance": "Keep ApiOperationResult<T> for transport. Convert with OperationOutcomeMapper.FromDto and ToDto at the boundary. Reject contradictory success/error states and null success values. Failure payloads for non-nullable value types must use default(T)."
+      "guidance": "Generic sealed record envelope with one type parameter. Same full metadata name in 3.0.0.17 (XML doc T:PolyhydraGames.Core.Models.Api.ApiOperationResult`1) and 4.0.0 (Models/Api/ApiOperationResultOfT.cs). Same properties as the non-generic form plus Value (T, default null). Wire: System.Text.Json, case-sensitive names; empty object gives Success=false, Message empty, Value null, empty collections; malformed input throws JsonException; JSON null literal deserializes to null (pinned by Tests/ModelMigrationBaselineTests.cs). Member-level diff against the 3.0.0.17 binary was not performed; the 3.0.0.17 binary was checked by type name only (XML docs)."
     },
     {
       "oldPackage": "PolyhydraGames.Core.Models",
@@ -29,7 +29,7 @@
       "newPackage": "PolyhydraGames.Core.Models",
       "newVersion": "4.0.0",
       "newType": "PolyhydraGames.Core.Models.Media.MediaKind",
-      "guidance": "Keep PolyhydraGames.Core.Models.Media.MediaKind. Qualify the type if MediaMetadata.MediaKind is also visible. Preserve existing numeric JSON payloads and verify enum values before converting."
+      "guidance": "Public enum. Same full name in 3.0.0.17 (XML doc T:PolyhydraGames.Core.Models.Media.MediaKind) and 4.0.0 (Models/Media/MediaKind.cs). 4.0.0 members: Unknown=0, Video=1, Audio=2, Image=3, Rom=4, Document=5, Other=99. Wire: numeric by default; no string-enum converter is registered for MediaKind in this repo. Member values in the 3.0.0.17 binary were not verified; the 4.0.0 source is the reference."
     },
     {
       "oldPackage": "PolyhydraGames.Core.Interfaces",
@@ -39,7 +39,7 @@
       "newPackage": "PolyhydraGames.Core.Interfaces",
       "newVersion": "4.0.0",
       "newType": "PolyhydraGames.Core.Interfaces.INavigatorAsync",
-      "guidance": "Replace INavigator with INavigatorAsync in DI, mocks and callers. Await PushAsync or PopAsync and propagate cancellation. Verify navigation order and async view model contracts. No wire DTO conversion."
+      "guidance": "Replace INavigator with INavigatorAsync and review each call site; this is a name mapping, not a drop-in swap. Verified: INavigator is present in the 2.0.0.47 assembly metadata, and INavigatorAsync exists as a public type in the referenced 3.0.0.26 Interfaces assembly (checked by Tests/MigrationRegistryTests.cs). Not verified: the 4.0.0 package was not inspected, and member signatures were not compared between versions."
     },
     {
       "oldPackage": "PolyhydraGames.Core.Interfaces",
@@ -49,7 +49,7 @@
       "newPackage": "PolyhydraGames.Core.Interfaces",
       "newVersion": "4.0.0",
       "newType": "PolyhydraGames.Core.Interfaces.IInitializeAsync",
-      "guidance": "Implement IInitializeAsync.InitializeAsync(CancellationToken cancellationToken = default) returning Task. Await initialization before use and forward cancellation. Update DI and mocks. No wire DTO conversion."
+      "guidance": "Replace IInitialize with IInitializeAsync and review each call site; this is a name mapping, not a drop-in swap. Verified: IInitialize is present in the 2.0.0.47 assembly metadata, and IInitializeAsync exists as a public type in the referenced 3.0.0.26 Interfaces assembly (checked by Tests/MigrationRegistryTests.cs). Not verified: the 4.0.0 package was not inspected, and member signatures were not compared between versions."
     },
     {
       "oldPackage": "PolyhydraGames.Core.Interfaces",
@@ -59,7 +59,7 @@
       "newPackage": "PolyhydraGames.Core.Interfaces",
       "newVersion": "4.0.0",
       "newType": "PolyhydraGames.Core.Interfaces.IInitializeDataSourceAsync`1",
-      "guidance": "Replace IInitializeDataSource<T> with IInitializeDataSourceAsync<T>. Pass IDataSourceAsync<T> and a cancellation token to InitializeAsync and await the returned Task. Update DI and mocks. No wire DTO conversion."
+      "guidance": "Replace IInitializeDataSource`1 with IInitializeDataSourceAsync`1 and review each call site; this is a name mapping, not a drop-in swap. Verified: IInitializeDataSource`1 is present in the 2.0.0.47 assembly metadata, and IInitializeDataSourceAsync`1 exists as a public type in the referenced 3.0.0.26 Interfaces assembly (checked by Tests/MigrationRegistryTests.cs). Not verified: the 4.0.0 package was not inspected, and member signatures were not compared between versions."
     }
   ]
 }
