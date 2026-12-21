@@ -127,6 +127,57 @@ public class DelayedTimerTests
     }
 
     [Test]
+    public async Task Reset_BetweenCancellationCheckAndRegistration_StillCancelsDelay()
+    {
+        // Parks Task.Delay inside CreateTimer and runs a full Reset in that window. This pins the
+        // behaviour for that ordering; the dropped-registration fault itself is pinned by
+        // Reset_DoesNotDispose_TheSourceAPendingDelayMayStillBeRegisteringOn below.
+        var clock = new ManualTimeProvider();
+        var entered = new ManualResetEventSlim();
+        var release = new ManualResetEventSlim();
+        clock.BeforeCreateTimer = () =>
+        {
+            clock.BeforeCreateTimer = null;
+            entered.Set();
+            Assert.That(release.Wait(Bound), Is.True, "test never released the parked CreateTimer");
+        };
+        var timer = new DelayedTimer("window", 0, 1, 10, clock);
+
+        var delay = Task.Run(async () => await timer.Delay());
+        Assert.That(entered.Wait(Bound), Is.True, "Delay never reached CreateTimer");
+
+        timer.Reset();
+        release.Set();
+
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await delay.WaitAsync(Bound));
+        Assert.That(timer.CTS, Is.Null);
+        Assert.That(timer.CurrentDelay, Is.Zero);
+        Assert.That(clock.ActiveTimerCount, Is.Zero);
+
+        var next = timer.Delay();
+        timer.Reset();
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await next.WaitAsync(Bound));
+    }
+
+    [Test]
+    public async Task Reset_DoesNotDispose_TheSourceAPendingDelayMayStillBeRegisteringOn()
+    {
+        // Root cause of the intermittent pending delay: Reset used to Dispose() the source. Dispose is not
+        // safe against a concurrent Register(): Task.Delay can pass its cancellation check, lose the race to
+        // Cancel+Dispose, then see a disposed source and silently drop its registration, so the delay never
+        // cancels. Delay() publishes the source before Task.Delay registers, so Reset must only cancel it.
+        var timer = new DelayedTimer("dispose", 0, 1, 10, new ManualTimeProvider());
+        var pending = timer.Delay();
+        var source = timer.CTS!;
+
+        timer.Reset();
+
+        Assert.That(source.IsCancellationRequested, Is.True);
+        Assert.DoesNotThrow(() => _ = source.Token, "Reset disposed a source a delay may still be registering on");
+        await Assert.ThrowsAsync<TaskCanceledException>(async () => await pending.WaitAsync(Bound));
+    }
+
+    [Test]
     public async Task DelayResetRace_NeverCorruptsState_AndEveryDelayEndsCancelledOrRejected()
     {
         var clock = new ManualTimeProvider();

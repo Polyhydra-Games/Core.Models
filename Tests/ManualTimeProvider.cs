@@ -11,8 +11,12 @@ internal sealed class ManualTimeProvider : TimeProvider
 
     public int ActiveTimerCount { get { lock (_gate) return _timers.Count; } }
 
+    /// <summary>Optional hook run at the start of <see cref="CreateTimer"/>, before the timer exists.</summary>
+    public Action? BeforeCreateTimer { get; set; }
+
     public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
     {
+        BeforeCreateTimer?.Invoke();
         var timer = new ManualTimer(this, callback, state);
         timer.Change(dueTime, period);
         return timer;
