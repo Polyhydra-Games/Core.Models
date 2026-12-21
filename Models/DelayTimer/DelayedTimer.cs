@@ -101,14 +101,11 @@ public class DelayedTimer
         if (cancellation == null) return;
 
         // Cancel outside the lock so cancellation callbacks never run under _sync. Ownership was taken above
-        // (CTS cleared), so Delay()'s finally block will not dispose it; Reset is the sole disposer.
-        try
-        {
-            cancellation.Cancel();
-        }
-        finally
-        {
-            cancellation.Dispose();
-        }
+        // (CTS cleared), so Delay()'s finally block will not dispose it.
+        // Deliberately NOT disposed here: Dispose() is not safe against a concurrent Register(), and Delay() may
+        // not yet have registered its token with Task.Delay. A source disposed between Task.Delay's cancellation
+        // check and its registration drops the registration, leaving the delay pending forever. A source with no
+        // timer or wait handle holds no unmanaged resources, so the garbage collector reclaims it.
+        cancellation.Cancel();
     }
 }
